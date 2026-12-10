@@ -1,130 +1,119 @@
-# «АПАСЫНЫН БАЛАСЫ» 2-серия: Google Flow (Veo 3) промпттору
+# «АПАСЫНЫН БАЛАСЫ» 2-серия: Google Flow (Veo 3) промпттору, 3D версия
 
 **Колдонуу:**
-- Ар бир промпт = 1 клип (8 секунд). Ирээти менен түзүп, Flow'дун Scenebuilder'инде улап коюңуз.
-- Промпттор англисче (Veo англисчени жакшы түшүнөт), диалогдор кыргызча.
-- Каармандар окшош чыгышы үчүн адегенде 0-кадамдагы сүрөттөрдү түзүп, аларды **Ingredients** катары кошуңуз.
-- Veo кыргызча так сүйлөбөй калышы мүмкүн. Андай болсо үндү өзүңүз озвучка кылып, монтажда коюңуз.
+- 1 промпт = 1 клип (8 секунд). Ирээти менен түзүп, Scenebuilder'де бириктириңиз.
+- Ар бир клипке Ingredients кошуңуз: **Самат**, **Айзада** (ак костюмчан кыз), **3D ресторан**.
+- Кыргызча сөз туура чыкпаса, үнүн өзүңүз жаздырып, монтажда коюңуз.
 
 ---
 
-## 0-КАДАМ. Каармандардын сүрөттөрү (Ingredients / Image)
-
-**САМАТ:**
+## 0-КАДАМ. 3D ресторан (сиздин реалисттик сүрөтүңүздү reference кылып)
 ```
-Portrait of a 28-year-old Kyrgyz man, chubby round face, thick black-rimmed round glasses, neatly combed side-parted black hair, slightly too-tight beige knitted sweater vest over a white shirt buttoned to the very top, brown trousers, naive innocent smile. Full body, neutral background, photorealistic, cinematic lighting.
-```
-
-**КЫЗ (Айзада):**
-```
-Portrait of a beautiful 25-year-old Kyrgyz woman, long straight black hair, elegant black evening dress, small gold earrings, red lipstick, confident look. Full body, neutral background, photorealistic, cinematic lighting.
-```
-
-**РЕСТОРАН:**
-```
-Interior of an upscale restaurant in the evening, warm golden lighting, white tablecloths, candles on tables, soft bokeh, cozy romantic atmosphere, photorealistic, no people.
-```
-
-**АЙБЕК (телефондогу сүрөт):**
-```
-Smartphone dating-profile photo of a handsome athletic Kyrgyz man around 30, stylish thick beard, white teeth smile, fitted black t-shirt, gym physique, outdoor sunlight.
+Stylized high-end 3D animated interior of an upscale modern restaurant at night, polished CGI style, round tables with cream tablecloths, burgundy velvet armchairs, small candles and wine glasses on each table, warm golden glowing glass-ball chandeliers, floor-to-ceiling windows with a soft night city bokeh, wine shelves on the right, one table for two clearly visible in the center foreground, warm cozy romantic atmosphere, soft warm light, no people, no text, no typography, no watermark
 ```
 
 ---
 
-## 1-КЛИП. Киреберишке кирет (хук)
+## 1-клип. Ресторанга кирет
 ```
-Cinematic slow motion shot. The glass door of an upscale evening restaurant with warm golden lighting opens. Samat walks in: a 28-year-old Kyrgyz man, chubby round face, thick black-rimmed glasses, side-parted black hair, tight beige sweater vest over a white shirt buttoned to the top. He proudly holds a HUGE bouquet wrapped in fancy pink paper. Romantic violin music. He walks confidently toward the camera with a proud smile. Comedy sitcom style, 35mm film look. No subtitles.
-```
-
-## 2-КЛИП. Букеттин ичи 3 роза
-```
-Close-up push-in on the huge fancy pink-wrapped bouquet held by Samat (chubby Kyrgyz man, black-rimmed glasses, beige sweater vest). Inside the giant wrapping there are only THREE small red roses, wobbling sadly. The romantic violin music stops abruptly with a record-scratch sound. Comedic beat. Warm restaurant lighting. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI. Slow motion. The glass door of an upscale night restaurant opens (cream tablecloths, burgundy velvet armchairs, candles, glowing glass-ball chandeliers, night city view). Samat walks in: a chubby 28-year-old Kyrgyz man, round face, thick black-rimmed round glasses, side-parted black hair, tight beige sweater vest over a white shirt buttoned to the top, brown trousers. He proudly holds a HUGE bouquet wrapped in fancy pink paper and walks toward the camera with a proud smile. Romantic violin music. No subtitles, no text.
 ```
 
-## 3-КЛИП. Кыз телефон карап отурат
+## 2-клип. Букеттин ичинде 3 роза
 ```
-Medium shot in an upscale restaurant at evening, warm candlelight. A beautiful 25-year-old Kyrgyz woman with long straight black hair, black evening dress, gold earrings and red lipstick sits alone at a table with a white tablecloth, scrolling on her smartphone. Samat (chubby, black-rimmed glasses, beige sweater vest) approaches from the side and holds out the huge bouquet with three roses. He says in Kyrgyz, cheerfully: "Саламатсызбы! Бул сизге!" No subtitles.
-```
-
-## 4-КЛИП. Кыз карайт
-```
-Comedic reaction shot. The beautiful Kyrgyz woman in a black dress looks up from her phone: she looks at the bouquet with only three roses, then at Samat (chubby man in black-rimmed glasses and beige sweater vest), then at her phone, then back at Samat with a suspicious frown. Quick head turns, sitcom timing. Warm restaurant lighting. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI. Close-up push-in on the huge pink-wrapped bouquet held by Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest). Inside the giant wrapping there are only THREE small red roses, wobbling sadly. The romantic violin music stops abruptly with a record-scratch sound. Warm candlelit restaurant background. No subtitles, no text.
 ```
 
-## 5-КЛИП. «Сүрөттөгү бала башка го?»
+## 3-клип. Айзада телефон карап отурат
 ```
-Over-the-shoulder shot. The Kyrgyz woman in a black dress holds her phone up close to Samat's face. On the phone screen: a dating profile photo of a handsome athletic bearded man. She says in Kyrgyz, irritated: "Сүрөттөгү бала башка го?!" Samat (chubby, black-rimmed glasses, beige sweater vest) sits down, blinking awkwardly. Warm restaurant lighting. No subtitles.
-```
-
-## 6-КЛИП. Көз айнектин астынан карайт
-```
-Close-up of Samat, chubby 28-year-old Kyrgyz man with black-rimmed glasses and beige sweater vest. He slides his glasses down to the tip of his nose and squints at the phone screen from under them. He says calmly in Kyrgyz: "Ой, бул эски сүрөт да... Аа, бул Айбек го. Ал мында сакалы жок эле." Naive confident expression. Comedy. Warm restaurant light. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the faces. Upscale night restaurant with cream tablecloths, burgundy velvet armchairs and candles. Aizada, a beautiful young Kyrgyz woman with a sleek black blunt bob, almond-shaped dark brown eyes, red lipstick, small pearl earrings, white fitted blazer with a silver button and white mini pencil skirt, sits alone at a table for two scrolling on her smartphone. Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest) approaches and holds out the huge bouquet with three roses. He says cheerfully in Kyrgyz: "Саламатсызбы! Бул сизге!" No subtitles, no text.
 ```
 
-## 7-КЛИП. Стейк келет
+## 4-клип. Айзада карайт
 ```
-A waiter in a black vest places a big juicy steak on the table in front of Samat (chubby Kyrgyz man, black-rimmed glasses, beige sweater vest). Samat's eyes light up, he rubs his hands together greedily. The beautiful woman in a black dress sitting opposite stares at him in disbelief. Upscale restaurant, warm candlelight. Comedy sitcom style. No subtitles.
-```
-
-## 8-КЛИП. Шап-шуп жейт
-```
-Fast comedic montage. Samat, chubby Kyrgyz man with black-rimmed glasses and beige sweater vest, eats the steak messily and greedily, cutting big pieces, loud exaggerated chewing and smacking sounds (ASMR style). Sauce on his lips. The elegant woman in a black dress across the table watches in disgust. Warm restaurant lighting. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the faces. Reaction shot of Aizada (young Kyrgyz woman, sleek black bob, red lipstick, pearl earrings, white blazer). She looks at the bouquet with only three roses, then at Samat (chubby man, black-rimmed round glasses, beige sweater vest), then at her phone, then back at Samat with a suspicious frown. Quick comedic head turns. Candlelit restaurant background. No subtitles, no text.
 ```
 
-## 9-КЛИП. Тишинде көк чөп
+## 5-клип. «Сүрөттөгү бала башка го?»
 ```
-Samat (chubby Kyrgyz man, black-rimmed glasses, beige sweater vest) looks at the woman and gives a huge proud smile. Quick zoom to extreme close-up of his teeth: a piece of green dill herb is stuck between his front teeth. A comedic "ding" sound effect. Warm restaurant lighting. No subtitles.
-```
-
-## 10-КЛИП. «Бизнесмен дагы Айбекпи?»
-```
-Medium shot. The beautiful Kyrgyz woman in a black dress puts her hands on the table and says angrily in Kyrgyz: "Анда ийгиликтүү бизнесмен деген дагы Айбекпи?!" Opposite her, Samat (chubby, black-rimmed glasses, beige sweater vest) keeps chewing calmly and answers casually in Kyrgyz: "Жок... Таанышуу анкетасын апам жазган." Comedy. Warm restaurant lighting. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the faces. Over-the-shoulder shot. Aizada (young Kyrgyz woman, sleek black bob, red lipstick, white blazer) holds her phone close to Samat's face. On the screen: a dating-profile photo of a handsome athletic bearded man. She says irritated in Kyrgyz: "Сүрөттөгү бала башка го?!" Samat (chubby, black-rimmed round glasses, beige sweater vest) sits down, blinking awkwardly. No subtitles, no text.
 ```
 
-## 11-КЛИП. «Анда эмнеси чындык?»
+## 6-клип. Көз айнегинин астынан карайт
 ```
-Close-up of the beautiful Kyrgyz woman in a black dress, shocked and furious, eyes wide. She says in Kyrgyz: "Анда эмнеси чындык?!" Shallow depth of field, warm candlelight background, restaurant. No subtitles.
-```
-
-## 12-КЛИП. Беш манжа (1-бөлүк)
-```
-Medium close-up of Samat, chubby Kyrgyz man with black-rimmed glasses and beige sweater vest, sauce on his lips. He swallows, raises a greasy hand and counts on his fingers one by one, proudly, saying in Kyrgyz: "Компьютерден жакшы оюн ойнойм... Тамакты жакшы жейм... Ичпейм..." Comedic sincere tone. Warm restaurant lighting. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Close-up of Samat, chubby 28-year-old Kyrgyz man, black-rimmed round glasses, side-parted black hair, beige sweater vest. He slides his glasses down to the tip of his nose and squints at the phone from under them. He says calmly in Kyrgyz: "Ой, бул эски сүрөт да... Аа, бул Айбек го. Ал мында сакалы жок эле." Candlelit restaurant background. No subtitles, no text.
 ```
 
-## 13-КЛИП. Беш манжа (2-бөлүк)
+## 7-клип. Стейк келет
 ```
-Same medium close-up of Samat, chubby Kyrgyz man with black-rimmed glasses and beige sweater vest. He folds the fourth and fifth fingers and then opens his palm wide, saying proudly in Kyrgyz: "Чекпейм... Үйдүн баласымын! Апам айткан: ичпесең, чекпесең, чыныгы күйөө боло аласың деп." Big naive smile. Warm restaurant lighting. No subtitles.
-```
-
-## 14-КЛИП. Кыз оозун көрсөтөт
-```
-The beautiful Kyrgyz woman in a black dress silently points to the corner of her own mouth, signaling "you have food on your face". Cut to Samat (chubby, black-rimmed glasses, beige sweater vest) with food and sauce all around his mouth: he misunderstands, his eyes sparkle, he adjusts his glasses shyly and smiles. Romantic music sting. Comedy. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the faces. A waiter in a black vest places a big juicy steak in front of Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest). Samat's eyes light up and he rubs his hands together greedily. Across the table Aizada (sleek black bob, red lipstick, white blazer) stares at him in disbelief. Candlelit upscale restaurant. No subtitles, no text.
 ```
 
-## 15-КЛИП. «Сүйүп калдыңбы?»
+## 8-клип. Шап-шуп жейт
 ```
-Close-up of Samat, chubby Kyrgyz man with black-rimmed glasses, food on his lips, blushing shyly. He says in Kyrgyz: "Сүйүп калдыңбы? Апам айткан: кыздар көпкө караса, сүйүп калган болот деп." Warm candlelight, restaurant background. Comedy. No subtitles.
-```
-
-## 16-КЛИП. «Акмак» деп кетет
-```
-The beautiful Kyrgyz woman in a black dress slowly stands up from the table, takes her handbag, looks down at Samat and says coldly in Kyrgyz: "Акмак." She turns and walks away toward the exit, high heels clicking. Samat stays seated, confused, with the three-rose bouquet on the table. Warm restaurant lighting. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI. Fast comedic shot: Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest) eats the steak messily and greedily, cutting big pieces, loud exaggerated chewing and smacking sounds. Sauce on his lips. Across the table Aizada (sleek black bob, red lipstick, white blazer) watches in disgust. Candlelit restaurant. No subtitles, no text.
 ```
 
-## 17-КЛИП. Эсеп келет
+## 9-клип. Тишинде көк чөп
 ```
-Samat (chubby Kyrgyz man, black-rimmed glasses, beige sweater vest) sits alone at the table with a half-eaten steak and the huge bouquet with three roses. A waiter silently places the bill folder in front of him and leaves. Samat opens it, looks at the bill, pushes his glasses down, looks again, then slowly turns his head toward the exit door. Comedic silence. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest) looks at Aizada and gives a huge proud smile. Quick zoom to an extreme close-up of his teeth: a piece of green dill is stuck between his front teeth. Comedic "ding" sound effect. No subtitles, no text.
 ```
 
-## 18-КЛИП. Финал
+## 10-клип. «Бизнесмен деген дагы Айбекпи?»
 ```
-Close-up of Samat, chubby Kyrgyz man with black-rimmed glasses and beige sweater vest, holding the restaurant bill. He looks directly into the camera with a shocked, naive face and says in Kyrgyz: "Ошондо... төлөбөй кеттиби?!" Freeze frame at the end. Comedic sitcom ending. Warm restaurant lighting. No subtitles.
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Medium shot of Aizada (young Kyrgyz woman, sleek black bob, almond-shaped dark brown eyes, red lipstick, pearl earrings, white blazer). She puts her hands on the table and says angrily in Kyrgyz: "Анда ийгиликтүү бизнесмен деген дагы Айбекпи?!" Candlelit restaurant background. No subtitles, no text.
+```
+
+## 11-клип. «Анкетаны апам жазган»
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Medium shot of Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest), calmly chewing steak without any worry. He answers casually in Kyrgyz: "Жок... Таанышуу анкетасын апам жазган." Candlelit restaurant background. No subtitles, no text.
+```
+
+## 12-клип. «Анда эмнеси чындык?»
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Close-up of Aizada (young Kyrgyz woman, sleek black bob, red lipstick, pearl earrings, white blazer), shocked and furious, eyes wide. She says in Kyrgyz: "Анда эмнеси чындык?!" Shallow depth of field, candlelit restaurant. No subtitles, no text.
+```
+
+## 13-клип. Беш манжа (1-бөлүк)
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Medium close-up of Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest), sauce on his lips. He swallows, raises a greasy hand and proudly counts on his fingers one by one, saying in Kyrgyz: "Компьютерден жакшы оюн ойнойм... Тамакты жакшы жейм... Ичпейм..." Candlelit restaurant. No subtitles, no text.
+```
+
+## 14-клип. Беш манжа (2-бөлүк)
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Same medium close-up of Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest). He folds the fourth and fifth fingers, then opens his palm wide with a big naive smile, saying proudly in Kyrgyz: "Чекпейм... Үйдүн баласымын! Дагы эмне керек?" Candlelit restaurant. No subtitles, no text.
+```
+
+## 15-клип. «Апам айткан...»
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Close-up of Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest), raising one finger wisely like a teacher. He says seriously in Kyrgyz: "Апам айткан: ичпесең, чекпесең, чыныгы күйөө боло аласың деп." Candlelit restaurant. No subtitles, no text.
+```
+
+## 16-клип. Айзада оозун көрсөтөт
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the faces. Aizada (young Kyrgyz woman, sleek black bob, red lipstick, white blazer) silently points to the corner of her own mouth, signaling "you have food on your face". Cut to Samat (chubby, black-rimmed round glasses, beige sweater vest) with sauce all around his mouth: he misunderstands, his eyes sparkle, he adjusts his glasses shyly and smiles. Short romantic music sting. No subtitles, no text.
+```
+
+## 17-клип. «Сүйүп калдыңбы?»
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Close-up of Samat (chubby Kyrgyz man, black-rimmed round glasses, food on his lips), blushing shyly. He says in Kyrgyz: "Сүйүп калдыңбы? Апам айткан: кыздар көпкө караса, сүйүп калган болот деп." Candlelit restaurant. No subtitles, no text.
+```
+
+## 18-клип. «Акмак» деп кетип калат
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the faces. Aizada (young Kyrgyz woman, sleek black bob, red lipstick, pearl earrings, white fitted blazer, white mini pencil skirt, white high heels) slowly stands up, takes her handbag, looks down at Samat and says coldly in Kyrgyz: "Акмак." She turns and walks toward the exit, heels clicking. Samat (chubby, black-rimmed round glasses, beige sweater vest) stays seated, confused, next to the three-rose bouquet. No subtitles, no text.
+```
+
+## 19-клип. Эсеп келет
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest) sits alone at the table with a half-eaten steak and the huge bouquet with three roses. A waiter silently places the bill folder in front of him and leaves. Samat opens it, pushes his glasses down, looks again, then slowly turns his head toward the exit door. Comedic silence. No subtitles, no text.
+```
+
+## 20-клип. Финал
+```
+Stylized high-end 3D animated comedy, polished CGI, soft warm light on the face. Close-up of Samat (chubby Kyrgyz man, black-rimmed round glasses, beige sweater vest) holding the restaurant bill. He looks straight into the camera with a shocked naive face and says in Kyrgyz: "Ошондо... төлөбөй кеттиби?!" Freeze frame at the end. No subtitles, no text.
 ```
 
 ---
 
-## Монтаж боюнча кеңештер
-- Flow'до **Extend** же **Jump to** аркылуу клиптерди улаңыз. Каарман өзгөрүп кетсе, ошол эле Ingredients сүрөттөрүн кайра кошуңуз.
-- 18-клиптин аягына стоп-кадр жана **«АПАСЫНЫН БАЛАСЫ. Уландысы бар...»** деген титр коюңуз.
-- Жалпы узактыгы: ~18 × 8 сек ≈ 2–2,5 мүнөт. Монтажда кыскартып, 1:30 кылса болот.
+**Монтаж:** финалга стоп-кадр жана «АПАСЫНЫН БАЛАСЫ. Уландысы бар...» деген титр коюңуз. 20 клип ≈ 2,5 мүнөт, монтажда 1:30–2:00 го чейин кыскартса болот.
