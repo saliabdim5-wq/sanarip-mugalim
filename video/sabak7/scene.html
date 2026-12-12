@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+<meta charset="utf-8">
+<title>7-сабак — Claude + vidIQ</title>
+<style>
+  html,body{margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh}
+  canvas{max-height:100vh;max-width:100vw;aspect-ratio:9/16}
+  #play{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font:700 18px Inter,sans-serif;
+        padding:12px 28px;border-radius:30px;border:0;background:#e8743b;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c" width="720" height="1280"></canvas>
+<button id="play">Ойнотуу</button>
+<script>
+const W = 720, H = 1280, DURATION = 60;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const F = 'Inter, "DejaVu Sans", sans-serif';
+
+/* ---------- helpers ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const easeInOut = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeBack = k => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+const prog = (t, a, d = .4) => clamp((t - a) / d);
+const ap = (t, a, d = .4) => easeOut(prog(t, a, d));
+const pop = (t, a, d = .45) => easeBack(prog(t, a, d));
+
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function box(x, y, w, h, r, fill, stroke, lw = 3) {
+  rr(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function txt(s, x, y, size, color = '#fff', weight = 700, align = 'left') {
+  ctx.font = `${weight} ${size}px ${F}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, y);
+}
+function withAlphaScale(a, s, cx, cy, fn) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); fn(); ctx.restore();
+}
+function check(x, y, s, color = '#3ecf6e') {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = s * .22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - s * .45, y); ctx.lineTo(x - s * .1, y + s * .35); ctx.lineTo(x + s * .5, y - s * .4); ctx.stroke(); ctx.restore();
+}
+function cursor(x, y, click = 0) {
+  ctx.save(); ctx.translate(x, y); const s = 1 - .15 * Math.sin(click * Math.PI); ctx.scale(s, s);
+  if (click > 0 && click < 1) { ctx.beginPath(); ctx.arc(0, 0, 10 + 30 * click, 0, 7); ctx.strokeStyle = `rgba(255,214,90,${1 - click})`; ctx.lineWidth = 4; ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 34); ctx.lineTo(9, 26); ctx.lineTo(16, 40); ctx.lineTo(22, 37); ctx.lineTo(15, 23); ctx.lineTo(26, 23); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#111'; ctx.stroke(); ctx.restore();
+}
+function moveCursor(t, path) { // path: [[time,x,y],...]
+  if (t <= path[0][0]) return [path[0][1], path[0][2]];
+  for (let i = 1; i < path.length; i++) if (t <= path[i][0]) {
+    const k = easeInOut((t - path[i - 1][0]) / (path[i][0] - path[i - 1][0]));
+    return [lerp(path[i - 1][1], path[i][1], k), lerp(path[i - 1][2], path[i][2], k)];
+  }
+  const l = path[path.length - 1]; return [l[1], l[2]];
+}
+function rand(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+/* ---------- narration / captions ---------- */
+const PHRASES = [
+  [0.3, 3.4, "Баары YouTube'дан киреше таап жатат,"],
+  [3.4, 6.8, "мен болсо таба албай жатам."],
+  [7.0, 10.8, "Идея жок, эмне тартарымды билбейм."],
+  [11.0, 13.2, "Мен сага кадам-кадам көрсөтөм."],
+  [13.2, 15.8, "Бүгүн 7-күн, 7-сабак."],
+  [16.0, 20.8, "Биринчи, Claude'га кир"],
+  [21.0, 25.8, "жана vidIQ'да акысыз аккаунт ач."],
+  [26.0, 30.8, "Жөндөөлөрдү ач, андан соң Коннекторлор."],
+  [31.0, 34.8, "Тизмеден vidIQ'ну танда,"],
+  [35.0, 38.8, "«Туташтыруу» баскычын бас, ырастап кой."],
+  [39.0, 41.0, "«Туташты» деген жазуу чыкса,"],
+  [41.0, 44.8, "ушуну жаз:"],
+  [45.0, 50.8, "Claude каналыңды окуйт, тренддерди, аталыштарды табат жана атаандаштар менен салыштырат."],
+  [51.0, 54.8, "Натыйжада так план. Калганы сенден."],
+  [55.0, 59.6, "Видеону сактап кой. Эртең 8-сабак!"],
+];
+const WORDS = []; // {w,t0,t1,chunk}
+const CHUNKS = []; // {words:[idx], t0, t1}
+(function build() {
+  for (const [a, b, s] of PHRASES) {
+    const ws = s.split(' ').filter(Boolean);
+    const groups = []; let cur = [];
+    for (const w of ws) {
+      const len = cur.join(' ').length + w.length;
+      if (cur.length && (cur.length >= 3 || len > 18)) { groups.push(cur); cur = []; }
+      cur.push(w);
+    }
+    if (cur.length) groups.push(cur);
+    const weight = ws.reduce((s, w) => s + w.length + 3, 0);
+    let t = a; const span = b - a;
+    for (const g of groups) {
+      const ch = { words: [], t0: t, t1: 0 };
+      for (const w of g) {
+        const d = span * (w.length + 3) / weight;
+        WORDS.push({ w, t0: t, t1: t + d }); ch.words.push(WORDS.length - 1); t += d;
+      }
+      ch.t1 = t; CHUNKS.push(ch);
+    }
+  }
+})();
+function speaking(t) { return WORDS.some(w => t >= w.t0 && t < w.t1 - .05); }
+
+function drawCaption(t) {
+  const ch = CHUNKS.find(c => t >= c.t0 && t < c.t1 + .02);
+  if (!ch) return;
+  const s = .8 + .2 * pop(t, ch.t0, .3);
+  const size = 50; ctx.font = `800 ${size}px ${F}`;
+  const items = ch.words.map(i => ({ ...WORDS[i], idx: i, wd: ctx.measureText(WORDS[i].w).width }));
+  const gap = 14, maxW = 640;
+  const lines = [[]]; let lw = 0;
+  for (const it of items) {
+    if (lines[lines.length - 1].length && lw + gap + it.wd > maxW) { lines.push([]); lw = 0; }
+    lines[lines.length - 1].push(it); lw += (lw ? gap : 0) + it.wd;
+  }
+  const baseY = 618 - (lines.length - 1) * 34;
+  ctx.save(); ctx.translate(W / 2, baseY); ctx.scale(s, s); ctx.translate(-W / 2, -baseY);
+  lines.forEach((ln, li) => {
+    const total = ln.reduce((a, it) => a + it.wd, 0) + gap * (ln.length - 1);
+    let x = W / 2 - total / 2; const y = baseY + li * 68;
+    for (const it of ln) {
+      const active = t >= it.t0 && t < it.t1 + (it.idx === ch.words[ch.words.length - 1] ? 1 : 0);
+      if (active && t < it.t1) {
+        box(x - 10, y - 32, it.wd + 20, 64, 14, '#ffffff');
+        ctx.font = `800 ${size}px ${F}`; ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(it.w, x, y + 2);
+      } else {
+        ctx.font = `800 ${size}px ${F}`; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.85)';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.strokeText(it.w, x, y + 2); ctx.fillStyle = '#fff'; ctx.fillText(it.w, x, y + 2);
+      }
+      x += it.wd + gap;
+    }
+  });
+  ctx.restore();
+}
+
+/* ---------- background: night over Ala-Too ---------- */
+function drawBackground(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#070a1c'); g.addColorStop(.55, '#141a3d'); g.addColorStop(.8, '#28305e'); g.addColorStop(1, '#28305e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // stars
+  for (let i = 0; i < 90; i++) {
+    const x = rand(i) * W, y = rand(i + 99) * 980, tw = .5 + .5 * Math.sin(t * 2 + i);
+    ctx.fillStyle = `rgba(255,255,255,${.25 + .6 * tw * rand(i + 7)})`;
+    const s = rand(i + 3) > .85 ? 3 : 2; ctx.fillRect(x, y, s, s);
+  }
+  // moon (top-right) glow
+  const mg = ctx.createRadialGradient(640, 70, 10, 640, 70, 260);
+  mg.addColorStop(0, 'rgba(255,236,190,.55)'); mg.addColorStop(1, 'rgba(255,236,190,0)');
+  ctx.fillStyle = mg; ctx.fillRect(300, 0, 420, 400);
+  ctx.beginPath(); ctx.arc(650, 60, 70, 0, 7); ctx.fillStyle = '#fff1cc'; ctx.fill();
+  ctx.beginPath(); ctx.arc(625, 45, 12, 0, 7); ctx.arc(675, 85, 9, 0, 7); ctx.fillStyle = '#efdcae'; ctx.fill();
+  // far mountains (Ala-Too) with snow caps
+  const peaks = [[-40, 1010], [70, 840], [170, 930], [280, 790], [400, 900], [500, 820], [610, 920], [760, 850]];
+  ctx.beginPath(); ctx.moveTo(-40, 1100);
+  peaks.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(760, 1100); ctx.closePath();
+  ctx.fillStyle = '#3a4478'; ctx.fill();
+  for (let i = 1; i < peaks.length - 1; i++) {
+    const [x, y] = peaks[i], [px, py] = peaks[i - 1], [nx, ny] = peaks[i + 1];
+    const k = 55 / Math.max(ny - y, py - y, 60) ;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(lerp(x, nx, .32), lerp(y, ny, .32)); ctx.lineTo(lerp(x, nx, .18), lerp(y, ny, .18) + 14);
+    ctx.lineTo(x, y + 26); ctx.lineTo(lerp(x, px, .18), lerp(y, py, .18) + 12); ctx.lineTo(lerp(x, px, .32), lerp(y, py, .32));
+    ctx.closePath(); ctx.fillStyle = '#eef2ff'; ctx.fill();
+  }
+  // near hills
+  ctx.beginPath(); ctx.moveTo(0, 1050);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, 1040 + Math.sin(x / 110) * 18);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+  const hg = ctx.createLinearGradient(0, 1030, 0, H); hg.addColorStop(0, '#2f6a4a'); hg.addColorStop(1, '#173a2a');
+  ctx.fillStyle = hg; ctx.fill();
+  // yurt (boz üy)
+  const yx = 380, yy = 1062;
+  ctx.fillStyle = '#e9e1cf'; ctx.fillRect(yx - 48, yy - 34, 96, 34);
+  ctx.beginPath(); ctx.moveTo(yx - 54, yy - 32); ctx.quadraticCurveTo(yx, yy - 82, yx + 54, yy - 32); ctx.closePath(); ctx.fillStyle = '#f6f0e2'; ctx.fill();
+  ctx.fillStyle = '#b3262e'; ctx.fillRect(yx - 48, yy - 30, 96, 6);
+  ctx.fillStyle = '#7a4a26'; ctx.fillRect(yx - 12, yy - 26, 24, 26);
+  ctx.fillStyle = '#ffcf6b'; ctx.fillRect(yx - 8, yy - 22, 16, 22);
+  ctx.beginPath(); ctx.ellipse(yx, yy - 66, 10, 4, 0, 0, 7); ctx.fillStyle = '#c9b892'; ctx.fill();
+  // grass dots
+  for (let i = 0; i < 40; i++) { ctx.fillStyle = 'rgba(120,200,120,.25)'; ctx.fillRect(rand(i + 300) * W, 1080 + rand(i + 400) * 200, 6, 3); }
+}
+
+/* ---------- Kyrgyz pixel character (ak kalpak + chapan) ---------- */
+const SPRITE = [
+  "        WW        ",
+  "       WWWW       ",
+  "      WWWWWW      ",
+  "      WWKKWW      ",
+  "     WWKWWKWW     ",
+  "     WWWKKWWW     ",
+  "    WWWWWWWWWW    ",
+  "   KKKKKKKKKKKK   ",
+  "   KWKKWKKWKKWK   ",
+  "   HSSSSSSSSSSH   ",
+  "   SSHHSSSSHHSS   ",
+  "   SSwESSSSwESS   ",
+  "   SSSSSssSSSSS   ",
+  "   SpSSSSSSSSpS   ",
+  "   SSSSMMMMSSSS   ",
+  "    SSSSSSSSSS    ",
+  "      SSSSSS      ",
+  "    RRRRGGRRRR    ",
+  "   RRRRRGGRRRRR   ",
+  "  RRRRRRGGRRRRRR  ",
+  "  RRRRRRGGRRRRRR  ",
+  "  RrRRRRGGRRRRrR  ",
+  "  RrRRRRGGRRRRrR  ",
+  "  RRKKKKGGKKKKRR  ",
+  "  RrRRRRGGRRRRrR  ",
+  "  SSRRRRGGRRRRSS  ",
+  "  SSRRRRGGRRRRSS  ",
+  "    RRRRGGRRRR    ",
+  "    BBBBBBBBBB    ",
+  "    BBBB  BBBB    ",
+  "    BBBB  BBBB    ",
+  "    BBBB  BBBB    ",
+  "   OOOOO  OOOOO   ",
+  "   OOOOO  OOOOO   ",
+];
+const PAL = { W: '#f5f1e6', K: '#1c1c22', H: '#1a1410', S: '#d9a073', s: '#bf8458', p: '#e8907a', w: '#ffffff', E: '#1a1410',
+  M: '#7a3b2e', R: '#a8232b', r: '#8a1c23', G: '#e6b422', B: '#24345e', O: '#5b3a22' };
+function drawCharacter(t, cx, top, px) {
+  const talk = speaking(t) && Math.floor(t * 9) % 2 === 0;
+  const blink = (t % 3.7) < .12;
+  const bob = Math.round(Math.sin(t * 3) * px * .25);
+  // shadow
+  ctx.beginPath(); ctx.ellipse(cx, top + SPRITE.length * px, px * 7, px * 1.4, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
+  const x0 = cx - 9 * px;
+  for (let r = 0; r < SPRITE.length; r++) {
+    const row = SPRITE[r]; const yo = r < 28 ? bob : 0;
+    for (let c = 0; c < row.length; c++) {
+      let ch = row[c]; if (ch === ' ') continue;
+      if (blink && r === 11 && (ch === 'w' || ch === 'E')) ch = 'K';
+      ctx.fillStyle = PAL[ch]; ctx.fillRect(Math.round(x0 + c * px), Math.round(top + r * px + yo), Math.ceil(px), Math.ceil(px));
+    }
+  }
+  if (talk) { // open mouth
+    ctx.fillStyle = '#5a2218'; ctx.fillRect(Math.round(x0 + 7 * px), Math.round(top + 14 * px + bob), px * 4, px * 1.6);
+    ctx.fillStyle = '#e86a6a'; ctx.fillRect(Math.round(x0 + 8 * px), Math.round(top + 15 * px + bob), px * 2, px * .6);
+  }
+}
+
+/* ---------- Claude mascot (orange block) ---------- */
+function drawMascot(t, x, base, a) {
+  if (a <= 0) return;
+  const bounce = Math.abs(Math.sin(t * 2.4)) * 10, sq = 1 + .04 * Math.sin(t * 4.8);
+  const w = 160 * sq, h = 145 / sq;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.beginPath(); ctx.ellipse(x, base, 88, 14, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
+  const y = base - h - bounce;
+  ctx.translate(x, base); ctx.scale(a, a); ctx.translate(-x, -base);
+  box(x - w / 2, y, w, h, 22, '#d9693b');
+  box(x - w / 2, y, w, h * .3, 22, '#ec8a55');
+  box(x - w / 2 + 8, y + h - 18, w - 16, 12, 6, '#b8542c');
+  const blink = (t % 4.3) < .15;
+  ctx.strokeStyle = '#2a1408'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  for (const ex of [-24, 24]) {
+    ctx.beginPath();
+    if (blink) { ctx.moveTo(x + ex - 11, y + h * .5); ctx.lineTo(x + ex + 11, y + h * .5); }
+    else { ctx.moveTo(x + ex - 12, y + h * .55); ctx.lineTo(x + ex, y + h * .4); ctx.lineTo(x + ex + 12, y + h * .55); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- top UI panel scenes ---------- */
+const PX = 40, PY = 92, PW = 640, PH = 440;
+function panel() {
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30;
+  box(PX, PY, PW, PH, 30, 'rgba(18,22,38,.96)', '#2c3352', 3); ctx.restore();
+}
+function pill(label, cx, cy, color = '#e6b422', fill = null, size = 22, padX = 26) {
+  ctx.font = `800 ${size}px ${F}`; const w = ctx.measureText(label).width + padX * 2, h = size * 2;
+  box(cx - w / 2, cy - h / 2, w, h, h / 2, fill, fill ? null : color, 3);
+  txt(label, cx, cy + 1, size, fill ? '#fff' : color, 800, 'center');
+  return w;
+}
+function money(n) { return '$' + Math.round(n).toLocaleString('en').replace(/,/g, ' '); }
+function spark(x, y, w, h, up, color, k = 1) {
+  const pts = up ? [0, .3, .2, .5, .45, .7, 1] : [.6, .55, .62, .5, .52, .4, .3];
+  ctx.save(); ctx.beginPath();
+  const n = Math.max(2, Math.ceil(pts.length * k));
+  for (let i = 0; i < n; i++) { const px = x + w * i / (pts.length - 1), py = y + h - pts[i] * h; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
+}
+function browserBar(url, a) {
+  box(PX + 24, PY + 22, PW - 48, 46, 23, '#232a44');
+  ctx.beginPath(); ctx.arc(PX + 52, PY + 45, 7, 0, 7); ctx.fillStyle = '#7a84a8'; ctx.fill();
+  txt(url, PX + 70, PY + 46, 20, '#aab3d6', 600);
+}
+function claudeLogo(cx, cy, s) {
+  box(cx - s / 2, cy - s / 2, s, s, s * .2, '#d9693b');
+  ctx.strokeStyle = '#2a1408'; ctx.lineWidth = s * .07; ctx.lineCap = 'round';
+  for (const ex of [-.2, .2]) { ctx.beginPath(); ctx.moveTo(cx + (ex - .1) * s, cy + .06 * s); ctx.lineTo(cx + ex * s, cy - .07 * s); ctx.lineTo(cx + (ex + .1) * s, cy + .06 * s); ctx.stroke(); }
+}
+function vidiqLogo(cx, cy, s) {
+  box(cx - s / 2, cy - s / 2, s, s, s * .22, '#3f6fe0');
+  txt('vIQ', cx, cy + 2, s * .36, '#fff', 800, 'center');
+}
+
+const SCENES = [
+  { a: 0, b: 7, draw: sceneEarnings },
+  { a: 7, b: 11, draw: sceneIdeas },
+  { a: 11, b: 16, draw: sceneLesson },
+  { a: 16, b: 21, draw: sceneClaude },
+  { a: 21, b: 26, draw: sceneVidiq },
+  { a: 26, b: 31, draw: sceneSettings },
+  { a: 31, b: 35, draw: sceneConnectors },
+  { a: 35, b: 39, draw: sceneConnect },
+  { a: 39, b: 41, draw: sceneConnected },
+  { a: 41, b: 45, draw: scenePrompt },
+  { a: 45, b: 51, draw: sceneAnalysis },
+  { a: 51, b: 55, draw: scenePlan },
+  { a: 55, b: 60.1, draw: sceneSave },
+];
+
+function sceneEarnings(t) {
+  pill('CLAUDE + YOUTUBE', W / 2, PY + 44, '#e6b422');
+  const rows = [
+    ['А', '#e2557a', '@aibek.tv', 1240, .3],
+    ['Н', '#4f8ff0', '@nurai.kg', 3870, 1.4],
+    ['Б', '#f0a63a', '@bakyt.vlog', 860, 2.4],
+  ];
+  const focus = ap(t, 4.6, .4);
+  rows.forEach(([ini, col, name, amt, st], i) => {
+    const a = ap(t, st, .4); if (!a) return;
+    const y = PY + 92 + i * 82;
+    ctx.save(); ctx.globalAlpha = a * (1 - .6 * focus); ctx.translate((1 - a) * 60, 0);
+    box(PX + 24, y, PW - 48, 70, 16, '#1f2640', '#2e365a', 2);
+    ctx.beginPath(); ctx.arc(PX + 62, y + 35, 20, 0, 7); ctx.fillStyle = col; ctx.fill();
+    txt(ini, PX + 62, y + 36, 20, '#fff', 800, 'center');
+    txt(name, PX + 94, y + 25, 21, '#fff', 700); txt('Киреше', PX + 94, y + 50, 16, '#8b93b8', 500);
+    txt(money(amt * ap(t, st, 1.6)), PX + 380, y + 36, 30, '#45d483', 800, 'center');
+    spark(PX + 470, y + 14, 110, 40, true, '#45d483', ap(t, st, 1.2));
+    ctx.restore();
+  });
+  const a = ap(t, 3.4, .4);
+  if (a) {
+    const y = PY + 92 + 3 * 82;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * 60, 0);
+    const shake = focus > 0 && focus < 1 ? Math.sin(t * 60) * 4 : 0; ctx.translate(shake, 0);
+    box(PX + 24, y, PW - 48, 70, 16, focus ? '#2a1a24' : '#1f2640', focus ? '#e5484d' : '#2e365a', focus ? 4 : 2);
+    ctx.beginPath(); ctx.arc(PX + 62, y + 35, 20, 0, 7); ctx.fillStyle = '#6b7280'; ctx.fill();
+    txt('М', PX + 62, y + 36, 20, '#fff', 800, 'center');
+    txt('@мен', PX + 94, y + 25, 21, '#fff', 700); txt('112 көрүү', PX + 94, y + 50, 16, '#e5484d', 600);
+    txt('$0', PX + 380, y + 36, 30, '#e5484d', 800, 'center');
+    spark(PX + 470, y + 14, 110, 40, false, '#e5484d', ap(t, 3.6, 1));
+    ctx.restore();
+  }
+}
+function sceneIdeas(t) {
+  txt('ИДЕЯЛАР ТИЗМЕСИ', W / 2, PY + 50, 26, '#e6b422', 800, 'center');
+  const full = 'Менин жаңы видеом...';
+  const typed = t < 9 ? full.slice(0, Math.floor((t - 7.3) * 14)) : full.slice(0, Math.max(0, full.length - Math.floor((t - 9) * 22)));
+  for (let i = 0; i < 5; i++) {
+    const a = ap(t, 7.1 + i * .08, .3);
+    ctx.globalAlpha = a; box(PX + 40, PY + 92 + i * 64, PW - 80, 50, 12, '#232a44'); ctx.globalAlpha = 1;
+  }
+  const curOn = Math.floor(t * 3) % 2 === 0;
+  ctx.font = `600 22px ${F}`; const tw = ctx.measureText(typed).width;
+  txt(typed, PX + 60, PY + 118, 22, '#dfe4ff', 600);
+  if (curOn) { ctx.fillStyle = '#e6b422'; ctx.fillRect(PX + 62 + tw, PY + 104, 3, 28); }
+  if (t > 9.9) withAlphaScale(ap(t, 9.9, .3), pop(t, 9.9), W / 2, PY + 300, () => txt('?', W / 2, PY + 300, 110, '#e5484d', 800, 'center'));
+}
+function sceneLesson(t) {
+  withAlphaScale(1, pop(t, 11.1, .5), W / 2, PY + 110, () => {
+    box(W / 2 - 200, PY + 50, 400, 120, 26, '#e8743b');
+    txt('7-САБАК', W / 2, PY + 112, 72, '#fff', 900, 'center');
+  });
+  claudeLogo(PX + 130, PY + 245, 70);
+  for (let i = 0; i < 4; i++) {
+    const on = (Math.floor(t * 4) % 5) > i;
+    txt('›', PX + 230 + i * 60, PY + 243, 56, on ? '#e6b422' : '#4b5378', 800, 'center');
+  }
+  ctx.beginPath(); ctx.arc(PX + 510, PY + 245, 36, 0, 7); ctx.fillStyle = '#4f8ff0'; ctx.fill();
+  txt('С', PX + 510, PY + 247, 32, '#fff', 800, 'center');
+  txt('КАДАМ-КАДАМ', W / 2, PY + 310, 18, '#8b93b8', 700, 'center');
+  for (let i = 0; i < 7; i++) {
+    const a = pop(t, 13.3 + i * .22, .35); if (a <= 0) continue;
+    const x = PX + 110 + i * 70, y = PY + 375, last = i === 6;
+    withAlphaScale(clamp(a), a, x, y, () => {
+      if (last) { ctx.beginPath(); ctx.arc(x, y, 34 + 4 * Math.sin(t * 6), 0, 7); ctx.fillStyle = 'rgba(232,116,59,.35)'; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fillStyle = last ? '#ffcf3d' : '#e8743b'; ctx.fill();
+      txt(String(i + 1), x, y + 1, 24, last ? '#3a2200' : '#fff', 800, 'center');
+    });
+  }
+}
+function sceneClaude(t) {
+  browserBar('claude.ai');
+  withAlphaScale(1, pop(t, 16.2), W / 2, PY + 170, () => claudeLogo(W / 2, PY + 170, 110));
+  txt('Claude', W / 2, PY + 268, 40, '#fff', 800, 'center');
+  const done = t > 18.9;
+  const bw = 260, bx = W / 2 - bw / 2, by = PY + 320;
+  box(bx, by, bw, 66, 33, done ? '#2fb463' : '#c4532a');
+  if (done) { check(bx + 64, by + 33, 26, '#fff'); txt('Кирди', W / 2 + 18, by + 34, 26, '#fff', 800, 'center'); }
+  else txt('Кирүү', W / 2, by + 34, 26, '#fff', 800, 'center');
+  const [cx, cy] = moveCursor(t, [[16.5, 600, 520], [18.3, 395, 360]]);
+  if (t < 20) cursor(cx, cy, clamp((t - 18.6) / .4));
+}
+function sceneVidiq(t) {
+  browserBar('vidiq.com');
+  withAlphaScale(1, pop(t, 21.2), W / 2, PY + 165, () => vidiqLogo(W / 2, PY + 165, 104));
+  txt('vidIQ', W / 2, PY + 258, 38, '#fff', 800, 'center');
+  const sel = t > 23.9;
+  box(PX + 110, PY + 300, 200, 62, 31, sel ? '#173d2a' : '#232a44', sel ? '#3ecf6e' : '#3a4266', sel ? 4 : 2);
+  if (sel) check(PX + 148, PY + 331, 22);
+  txt('Акысыз', PX + (sel ? 222 : 210), PY + 332, 24, '#fff', 800, 'center');
+  box(PX + 330, PY + 300, 200, 62, 31, '#232a44', '#3a4266', 2);
+  txt('Акылуу', PX + 430, PY + 332, 24, '#7f88ad', 700, 'center');
+  if (sel) withAlphaScale(ap(t, 24.1), 1, W / 2, PY + 400, () => txt('ар бир сурам — кредит', W / 2, PY + 400, 18, '#8b93b8', 600, 'center'));
+  const [cx, cy] = moveCursor(t, [[21.5, 620, 540], [23.3, 215, 340]]);
+  if (t < 25.2) cursor(cx, cy, clamp((t - 23.6) / .4));
+}
+function sceneSettings(t) {
+  box(PX + 24, PY + 24, 200, PH - 48, 18, '#1b2138');
+  claudeLogo(PX + 58, PY + 62, 36); txt('Claude', PX + 86, PY + 63, 22, '#fff', 800);
+  const side = ['+ Жаңы чат', 'Чаттар', 'Долбоорлор', 'Жөндөөлөр'];
+  side.forEach((s, i) => {
+    const y = PY + 120 + i * 62, hl = i === 3 && t > 26.8;
+    box(PX + 38, y - 22, 172, 46, 12, hl ? '#343d62' : '#232a44');
+    txt(s, PX + 54, y + 1, 18, hl ? '#fff' : '#b5bcdc', 700);
+  });
+  const opts = ['Профиль', 'Коннекторлор', 'Коопсуздук'];
+  opts.forEach((s, i) => {
+    const a = ap(t, 27.2 + i * .15, .35); if (!a) return;
+    const y = PY + 90 + i * 84, hl = i === 1 && t > 28.9;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * 40, 0);
+    box(PX + 260, y, 340, 64, 14, hl ? '#2b2a1c' : '#232a44', hl ? '#ffcf3d' : '#3a4266', hl ? 4 : 2);
+    txt(s, PX + 290, y + 33, 24, '#fff', 700); ctx.restore();
+  });
+  const [cx, cy] = moveCursor(t, [[26, 150, 470], [26.6, 140, 315], [27.6, 140, 315], [28.5, 480, 300]]);
+  cursor(cx, cy, Math.max(clamp((t - 26.6) / .4) * (t < 27.1 ? 1 : 0), t > 28.6 ? clamp((t - 28.6) / .4) : 0));
+}
+function sceneConnectors(t) {
+  txt('Коннекторлор', W / 2, PY + 52, 30, '#fff', 800, 'center');
+  const items = [['D', 'Drive', '#3f6fe0'], ['К', 'Календарь', '#e5484d'], ['П', 'Почта', '#f0b429'],
+                 ['V', 'vidIQ', '#3f6fe0'], ['Э', 'Эскертме', '#6b7280'], ['С', 'Сүйлөшүү', '#2fb463']];
+  items.forEach(([ic, name, col], i) => {
+    const a = pop(t, 31.1 + i * .1, .4); if (a <= 0) return;
+    const cx = PX + 120 + (i % 3) * 200, cy = PY + 170 + Math.floor(i / 3) * 170, hl = i === 3 && t > 32.6;
+    withAlphaScale(clamp(a), (hl ? 1.06 : 1) * a, cx, cy, () => {
+      box(cx - 88, cy - 70, 176, 140, 18, '#232a44', hl ? '#ffcf3d' : '#3a4266', hl ? 5 : 2);
+      box(cx - 26, cy - 50, 52, 52, 12, col); txt(ic, cx, cy - 23, 26, '#fff', 800, 'center');
+      txt(name, cx, cy + 35, 21, '#fff', 700, 'center');
+    });
+  });
+  const [cx, cy] = moveCursor(t, [[31.4, 640, 560], [32.3, 135, 360]]);
+  cursor(cx, cy, clamp((t - 32.5) / .4));
+}
+function sceneConnect(t) {
+  if (t < 37.3) {
+    box(PX + 50, PY + 34, PW - 100, PH - 68, 22, '#1d2440', '#323a5e', 2);
+    vidiqLogo(PX + 120, PY + 100, 76);
+    txt('vidIQ', PX + 180, PY + 84, 32, '#fff', 800);
+    txt('YouTube талдоо жана тренддер', PX + 180, PY + 118, 18, '#8b93b8', 600);
+    ['Канал статистикасы', 'Тренд жана ачкыч сөздөр', 'Атаандаш талдоосу'].forEach((s, i) => {
+      const a = ap(t, 35.3 + i * .2); ctx.globalAlpha = a;
+      check(PX + 100, PY + 175 + i * 44, 18); txt(s, PX + 124, PY + 176 + i * 44, 21, '#dfe4ff', 600); ctx.globalAlpha = 1;
+    });
+    const press = t > 36.8 ? 1 - .08 * Math.sin(clamp((t - 36.8) / .3) * Math.PI) : 1;
+    withAlphaScale(1, press, W / 2, PY + 345, () => {
+      box(W / 2 - 150, PY + 312, 300, 66, 33, '#e8743b', '#ffcf3d', 4);
+      txt('Туташтыруу', W / 2, PY + 346, 26, '#fff', 800, 'center');
+    });
+    const [cx, cy] = moveCursor(t, [[35.4, 620, 560], [36.5, 385, 440]]);
+    cursor(cx, cy, clamp((t - 36.8) / .4));
+  } else {
+    withAlphaScale(ap(t, 37.3, .3), .9 + .1 * ap(t, 37.3, .3), W / 2, PY + PH / 2, () => {
+      box(PX + 60, PY + 50, PW - 120, PH - 100, 22, '#1d2440', '#323a5e', 2);
+      txt('Аккаунтту ырастоо', W / 2, PY + 105, 28, '#fff', 800, 'center');
+      ctx.beginPath(); ctx.arc(PX + 130, PY + 190, 30, 0, 7); ctx.fillStyle = '#4f8ff0'; ctx.fill();
+      txt('С', PX + 130, PY + 192, 26, '#fff', 800, 'center');
+      txt('сенин каналың', PX + 178, PY + 178, 22, '#fff', 700);
+      txt('окуу гана уруксаты', PX + 178, PY + 206, 17, '#8b93b8', 600);
+      check(PX + 520, PY + 190, 22);
+      ctx.save(); ctx.translate(W / 2, PY + 290); ctx.rotate(t * 6);
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, 4.4); ctx.strokeStyle = '#e8743b'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+      txt('туташууда...', W / 2, PY + 343, 18, '#8b93b8', 600, 'center');
+    });
+  }
+}
+function sceneConnected(t) {
+  const k = pop(t, 39.05, .5);
+  for (let i = 0; i < 14; i++) {
+    const ang = i / 14 * Math.PI * 2, r = 60 + 170 * ap(t, 39.05, .8);
+    ctx.globalAlpha = 1 - prog(t, 39.3, .9);
+    txt('✦', W / 2 + Math.cos(ang) * r * 1.3, PY + PH / 2 + Math.sin(ang) * r * .8, 22, i % 2 ? '#ffcf3d' : '#3ecf6e', 700, 'center');
+  }
+  ctx.globalAlpha = 1;
+  withAlphaScale(clamp(k), k, W / 2, PY + PH / 2, () => {
+    box(W / 2 - 170, PY + PH / 2 - 52, 340, 104, 52, '#2fb463');
+    check(W / 2 - 92, PY + PH / 2, 34, '#fff');
+    txt('Туташты', W / 2 + 30, PY + PH / 2 + 2, 40, '#fff', 800, 'center');
+  });
+}
+function wrapText(s, maxW, size, weight = 700) {
+  ctx.font = `${weight} ${size}px ${F}`; const out = []; let line = '';
+  for (const w of s.split(' ')) { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > maxW && line) { out.push(line); line = w; } else line = tst; }
+  if (line) out.push(line); return out;
+}
+const PROMPT = 'Каналымды талдап, өсө турган видео идеяларын бер';
+function scenePrompt(t) {
+  const sent = t > 44.2;
+  const typed = PROMPT.slice(0, Math.floor(clamp((t - 41.4) / 2.4) * PROMPT.length));
+  const lines = wrapText(typed, 470, 24, 600);
+  if (!sent) {
+    box(PX + 24, PY + 24, PW - 48, 120, 22, '#232a44', '#3a4266', 2);
+    lines.forEach((l, i) => txt(l, PX + 50, PY + 66 + i * 34, 24, '#fff', 600));
+    if (Math.floor(t * 3) % 2 === 0 && typed.length < PROMPT.length) {
+      const ll = lines[lines.length - 1] || ''; ctx.font = `600 24px ${F}`;
+      ctx.fillStyle = '#e6b422'; ctx.fillRect(PX + 52 + ctx.measureText(ll).width, PY + 52 + (lines.length - 1) * 34, 3, 28);
+    }
+    ctx.beginPath(); ctx.arc(PX + PW - 66, PY + 84, 24, 0, 7); ctx.fillStyle = typed.length === PROMPT.length ? '#e8743b' : '#3a4266'; ctx.fill();
+    txt('↑', PX + PW - 66, PY + 85, 28, '#fff', 800, 'center');
+  } else {
+    withAlphaScale(1, pop(t, 44.2, .35), W / 2, PY + 84, () => {
+      box(PX + 24, PY + 24, PW - 48, 120, 22, '#e8743b');
+      wrapText(PROMPT, 560, 24, 700).forEach((l, i) => txt(l, PX + 50, PY + 66 + i * 34, 24, '#fff', 700));
+    });
+  }
+}
+function promptBubble() {
+  box(PX + 24, PY + 20, PW - 48, 92, 20, '#e8743b');
+  wrapText(PROMPT, 560, 21, 700).forEach((l, i) => txt(l, PX + 46, PY + 52 + i * 30, 21, '#fff', 700));
+}
+function miniCard(x, y, w, h, n, title, a, fn) {
+  if (a <= 0) return;
+  withAlphaScale(clamp(a), .85 + .15 * a, x + w / 2, y + h / 2, () => {
+    box(x, y, w, h, 16, '#1f2640', '#323a5e', 2);
+    ctx.beginPath(); ctx.arc(x + 24, y + 26, 14, 0, 7); ctx.fillStyle = '#e8743b'; ctx.fill();
+    txt(String(n), x + 24, y + 27, 16, '#fff', 800, 'center');
+    txt(title, x + 46, y + 27, 19, '#fff', 800);
+    check(x + w - 22, y + 26, 14);
+    fn(x, y);
+  });
+}
+function sceneAnalysis(t) {
+  promptBubble();
+  const cw = 284, ch = 145, x1 = PX + 24, x2 = PX + 332, y1 = PY + 128, y2 = PY + 284;
+  miniCard(x1, y1, cw, ch, 1, 'Канал талдоо', pop(t, 45.4), (x, y) => {
+    const hs = [30, 46, 38, 78, 44];
+    hs.forEach((h, i) => { const hh = h * ap(t, 45.6 + i * .08, .5); box(x + 30 + i * 46, y + 130 - hh, 30, hh, 5, i === 3 ? '#e8743b' : '#3a4673'); });
+    box(x + 150, y + 46, 100, 28, 14, '#ffcf3d'); txt('Shorts ↑', x + 200, y + 61, 15, '#3a2200', 800, 'center');
+  });
+  miniCard(x2, y1, cw, ch, 2, 'Тренддер', pop(t, 46.9), (x, y) => {
+    [['Shorts идеялар', '+180%'], ['Каналды өстүрүү', '+95%'], ['Монтаж ыкмалары', '+60%']].forEach(([a, b], i) => {
+      const al = ap(t, 47.1 + i * .15); ctx.globalAlpha *= al;
+      txt(a, x + 18, y + 66 + i * 28, 15, '#dfe4ff', 600); txt(b, x + cw - 18, y + 66 + i * 28, 15, '#45d483', 800, 'right');
+      ctx.globalAlpha /= al || 1;
+    });
+  });
+  miniCard(x1, y2, cw, ch, 3, 'Аталыштар', pop(t, 48.3), (x, y) => {
+    ['7 күндө 1000 жазылуучу', 'Эч ким айтпаган 3 ката ★', 'Каналым эмнеге өспөйт?'].forEach((s, i) => {
+      const al = ap(t, 48.5 + i * .18); ctx.globalAlpha *= al;
+      box(x + 14, y + 52 + i * 30, 22, 22, 6, '#e8743b'); txt('ABC'[i], x + 25, y + 64 + i * 30, 13, '#fff', 800, 'center');
+      txt(s, x + 44, y + 64 + i * 30, 14, '#dfe4ff', 600);
+      ctx.globalAlpha /= al || 1;
+    });
+  });
+  miniCard(x2, y2, cw, ch, 4, 'Атаандаштар', pop(t, 49.6), (x, y) => {
+    [['Сен', 70, '#e8743b'], ['Атаандаш 1', 170, '#4b5684'], ['Атаандаш 2', 130, '#4b5684']].forEach(([n, w, c], i) => {
+      txt(n, x + 16, y + 60 + i * 24, 13, '#b5bcdc', 600);
+      box(x + 108, y + 52 + i * 24, w * ap(t, 49.8 + i * .1, .5) * .9, 14, 7, c);
+    });
+    if (t > 50.2) withAlphaScale(ap(t, 50.2), 1, x + cw / 2, y + 128, () => { box(x + 62, y + 117, 160, 24, 12, '#ffcf3d'); txt('Боштук табылды', x + 142, y + 129, 13, '#3a2200', 800, 'center'); });
+  });
+}
+function scenePlan(t) {
+  pill('ДАЯР ПЛАН', W / 2, PY + 48, '#e6b422');
+  [['Shorts: 3 ката', 4], ['7 күндө өсүү планы', 3], ['Атаандаш тартпаган тема', 3]].forEach(([s, d], i) => {
+    const a = ap(t, 51.2 + i * .45); if (!a) return;
+    const y = PY + 92 + i * 72, hl = i === 0;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * 50, 0);
+    box(PX + 30, y, PW - 60, 58, 14, hl ? '#2b2a1c' : '#232a44', hl ? '#ffcf3d' : '#3a4266', hl ? 3 : 2);
+    ctx.beginPath(); ctx.arc(PX + 64, y + 29, 16, 0, 7); ctx.fillStyle = hl ? '#ffcf3d' : '#e8743b'; ctx.fill();
+    txt(String(i + 1), PX + 64, y + 30, 17, hl ? '#3a2200' : '#fff', 800, 'center');
+    txt(s, PX + 94, y + 30, 22, '#fff', 700);
+    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(PX + 520 + k * 22, y + 29, 7, 0, 7); ctx.fillStyle = k < d ? '#e8743b' : '#3a4266'; ctx.fill(); }
+    ctx.restore();
+  });
+  if (t > 53.1) withAlphaScale(ap(t, 53.1), pop(t, 53.1), W / 2, PY + 330, () => pill('СЕНИН КЕЗЕГИҢ', W / 2, PY + 330, '#e8743b', null, 18, 22));
+  const icons = [['⬆', 'Жүктө'], ['◉', 'Көрүү'], ['↗', 'Өсүү']];
+  icons.forEach(([ic, l], i) => {
+    const x = PX + 130 + i * 190, y = PY + 392, act = i === 0 && t > 53.4;
+    if (act) { ctx.beginPath(); ctx.arc(x, y - 6, 24, 0, 7); ctx.fillStyle = '#e8743b'; ctx.fill(); }
+    txt(ic, x, y - 6, 22, '#fff', 700, 'center'); txt(l, x, y + 28, 14, '#8b93b8', 700, 'center');
+    if (i < 2) for (let k = 0; k < 3; k++) { ctx.fillStyle = '#4b5378'; ctx.fillRect(x + 60 + k * 26, y - 7, 6, 6); }
+  });
+}
+function sceneSave(t) {
+  withAlphaScale(1, pop(t, 55.1), W / 2, PY + 60, () => {
+    box(PX + 60, PY + 24, PW - 120, 74, 20, '#e8743b');
+    txt('★', PX + 110, PY + 62, 30, '#fff', 700, 'center');
+    txt('САКТАП КОЙ', W / 2 + 20, PY + 62, 38, '#fff', 900, 'center');
+  });
+  box(PX + 70, PY + 118, PW - 140, 200, 18, '#1f2640', '#323a5e', 2);
+  box(PX + 90, PY + 134, PW - 180, 110, 12, '#2a3150');
+  ctx.beginPath(); ctx.arc(W / 2, PY + 189, 32, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(W / 2 - 10, PY + 172); ctx.lineTo(W / 2 + 16, PY + 189); ctx.lineTo(W / 2 - 10, PY + 206); ctx.closePath(); ctx.fillStyle = '#e5484d'; ctx.fill();
+  ctx.fillStyle = '#3a4266'; ctx.fillRect(PX + 92, PY + 258, 260, 10); ctx.fillRect(PX + 92, PY + 278, 170, 10);
+  txt('♡', PX + 100, PY + 300, 22, '#8b93b8', 700, 'center');
+  const saved = t > 56.6, bx = PX + PW - 120, by = PY + 300;
+  withAlphaScale(1, saved ? pop(t, 56.6, .4) : 1, bx, by, () => {
+    box(bx - 20, by - 20, 40, 40, 8, saved ? '#ffcf3d' : null, saved ? null : '#8b93b8', 3);
+    ctx.beginPath(); ctx.moveTo(bx - 9, by - 12); ctx.lineTo(bx + 9, by - 12); ctx.lineTo(bx + 9, by + 12); ctx.lineTo(bx, by + 5); ctx.lineTo(bx - 9, by + 12); ctx.closePath();
+    ctx.fillStyle = saved ? '#3a2200' : '#8b93b8'; ctx.fill();
+  });
+  if (saved && t < 57.8) withAlphaScale(ap(t, 56.7), 1, W / 2, PY + 370, () => { box(W / 2 - 90, PY + 350, 180, 40, 20, null, '#ffcf3d', 3); check(W / 2 - 52, PY + 370, 14); txt('Сакталды', W / 2 + 14, PY + 371, 18, '#fff', 700, 'center'); });
+  if (t > 57.8) withAlphaScale(ap(t, 57.8), pop(t, 57.8), W / 2, PY + 380, () => pill('ЭРТЕҢ · 8-САБАК', W / 2, PY + 380, '#ff7a45', null, 26, 30));
+  const [cx, cy] = moveCursor(t, [[55.3, 300, 520], [56.3, bx + 4, by + 6]]);
+  cursor(cx, cy, clamp((t - 56.5) / .4));
+}
+
+/* ---------- master render ---------- */
+function renderAt(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  drawBackground(t);
+  // character: close-up for the hook, then zoom out to full body
+  const z = easeInOut(prog(t, 6.6, .8));
+  const px = lerp(26, 12, z), top = lerp(735, 1195 - SPRITE.length * 12, z), cx = lerp(360, 200, z);
+  drawMascot(t, 548, 1195, pop(t, 7.2, .5));
+  drawCharacter(t, cx, top, px);
+  // panel
+  panel();
+  const sc = SCENES.find(s => t >= s.a && t < s.b) || SCENES[SCENES.length - 1];
+  const inA = ap(t, sc.a, .3), outA = 1 - clamp((t - (sc.b - .22)) / .22);
+  ctx.save(); rr(PX, PY, PW, PH, 30); ctx.clip();
+  withAlphaScale(Math.min(inA, sc.b > 60 ? 1 : outA), .95 + .05 * inA, W / 2, PY + PH / 2, () => sc.draw(t));
+  ctx.restore();
+  // handle
+  ctx.font = `800 30px ${F}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText('@sanarip_mugalim', W / 2, 46);
+  ctx.fillStyle = '#fff'; ctx.fillText('@sanarip_mugalim', W / 2, 46);
+  drawCaption(t);
+}
+window.renderAt = renderAt; window.DURATION = DURATION;
+
+/* ---------- live preview ---------- */
+let start = null, raf = null;
+function loop(ts) { if (start === null) start = ts; const t = (ts - start) / 1000; renderAt(Math.min(t, DURATION)); if (t < DURATION) raf = requestAnimationFrame(loop); else document.getElementById('play').textContent = 'Кайра'; }
+document.getElementById('play').onclick = () => { cancelAnimationFrame(raf); start = null; document.getElementById('play').textContent = 'Кайра'; raf = requestAnimationFrame(loop); };
+document.fonts.load(`800 20px Inter`).then(() => renderAt(8.5));
+</script>
+</body>
+</html>
