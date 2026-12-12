@@ -85,11 +85,30 @@ const PHRASES = [
   [51.0, 54.8, "Натыйжада так план. Калганы сенден."],
   [55.0, 59.6, "Видеону сактап кой. Эртең 8-сабак!"],
 ];
-const WORDS = []; // {w,t0,t1,chunk}
+// ElevenLabs word timings (seconds from each phrase start), one pair per caption word
+const TIMES = [
+  [[.16,.56],[.64,1.12],[1.16,1.52],[1.6,1.84],[1.88,2.56]],
+  [[.24,.4],[.48,.88],[1.28,1.49],[1.55,1.76],[1.8,2.4]],
+  [[.96,1.36],[1.44,2.08],[2.16,2.4],[2.44,2.96],[3.04,3.68]],
+  [[.19,.24],[.28,.72],[.76,1.44],[1.47,2.24]],
+  [[0,.4],[.56,1.6],[1.68,2.8]],
+  [[0,.88],[.92,1.36],[1.44,1.92]],
+  [[0,.32],[.56,1.28],[1.44,1.92],[2,2.4],[2.56,2.96]],
+  [[0,.72],[.8,1.52],[1.64,1.92],[2,2.16],[2.4,3.36]],
+  [[0,.56],[.72,1.36],[1.44,2.08]],
+  [[0,.67],[.69,1.12],[1.16,1.68],[1.72,2.08],[2.16,2.56]],
+  [[0,.8],[.96,1.2],[1.24,1.52],[1.56,2.08]],
+  [[0,.4],[.44,1.12]],
+  [[0,.24],[.32,.72],[.8,1.36],[1.4,2.32],[2.4,3.04],[3.12,3.52],[3.6,3.92],[4,4.64],[4.72,4.88],[4.96,5.76]],
+  [[0,.64],[.88,1.04],[1.12,1.6],[1.76,2.16],[2.28,2.88]],
+  [[.08,.44],[.48,.8],[.92,1.2],[1.36,1.76],[1.84,2.96]],
+];
+const WORDS = []; // {w,t0,t1 (highlight until),e1 (real speech end)}
 const CHUNKS = []; // {words:[idx], t0, t1}
 (function build() {
-  for (const [a, b, s] of PHRASES) {
-    const ws = s.split(' ').filter(Boolean);
+  PHRASES.forEach(([a, b, s], pi) => {
+    const ws = s.split(' ').filter(Boolean), tm = TIMES[pi];
+    if (tm.length !== ws.length) throw new Error('timing mismatch in phrase ' + pi);
     const groups = []; let cur = [];
     for (const w of ws) {
       const len = cur.join(' ').length + w.length;
@@ -97,19 +116,18 @@ const CHUNKS = []; // {words:[idx], t0, t1}
       cur.push(w);
     }
     if (cur.length) groups.push(cur);
-    const weight = ws.reduce((s, w) => s + w.length + 3, 0);
-    let t = a; const span = b - a;
+    let k = 0;
     for (const g of groups) {
-      const ch = { words: [], t0: t, t1: 0 };
+      const ch = { words: [], t0: a + tm[k][0], t1: 0 };
       for (const w of g) {
-        const d = span * (w.length + 3) / weight;
-        WORDS.push({ w, t0: t, t1: t + d }); ch.words.push(WORDS.length - 1); t += d;
+        const next = k + 1 < tm.length ? a + tm[k + 1][0] : a + tm[k][1] + .35;
+        WORDS.push({ w, t0: a + tm[k][0], t1: next, e1: a + tm[k][1] }); ch.words.push(WORDS.length - 1); k++;
       }
-      ch.t1 = t; CHUNKS.push(ch);
+      ch.t1 = WORDS[WORDS.length - 1].t1; CHUNKS.push(ch);
     }
-  }
+  });
 })();
-function speaking(t) { return WORDS.some(w => t >= w.t0 && t < w.t1 - .05); }
+function speaking(t) { return WORDS.some(w => t >= w.t0 && t < w.e1); }
 
 function drawCaption(t) {
   const ch = CHUNKS.find(c => t >= c.t0 && t < c.t1 + .02);
